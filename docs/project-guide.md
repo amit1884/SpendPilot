@@ -24,6 +24,7 @@ flowchart LR
     State --> Widgets["KPI cards, budget sliders, Recharts"]
 ```
 
+- `frontend/src/components/ui/` contains local shadcn/ui primitives for shared controls and panels. `styles.css` supplies SpendPilot’s light violet design tokens and shared Recharts colors.
 - `frontend/src/store/useAppStore.ts` owns the selected brand, budget, chat, active widgets, and agent mode. Only demo accounts load a preset scenario. Private workspaces load their saved scenario or wait for a CSV upload. Budget edits update the cards and charts locally. Recommendations become the current scenario only when applied.
 - `frontend/src/lib/offlineChat.ts` and `mmmEngine.ts` route demo prompts and calculate projections in the browser. CSV imports are parsed in the browser and calibrate each supplied channel to observed paid revenue. Live Agent sends the resulting brand and spend map with the prompt. In a demo workspace, **Sample CSVs** loads either bundled synthetic file through the same parser as **Upload CSV**, using the selected preset as its base. Loading a file replaces the current scenario. Both files can also be downloaded from the drawer.
 - `backend/app/main.py` serves the FastAPI routes. `models.py` defines validation, `datasets.py` holds the server presets, and `agent.py` binds the tools to each request. ADK uses an isolated in-memory session per request. The server keeps no conversation history between requests.

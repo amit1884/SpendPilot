@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { Button } from "../ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
 import { X } from "lucide-react";
 
 const beats = [
@@ -9,14 +10,13 @@ const beats = [
 ];
 
 export function DemoScriptDrawer({ close }: { close: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog className="drawer" ref={dialog} onCancel={close} aria-labelledby="pitch-title"
-    onClick={event => { if (event.target === event.currentTarget) close(); }}>
+  return <Sheet open onOpenChange={open => { if (!open) close(); }}>
+    <SheetContent className="drawer" showCloseButton={false}>
     <div className="drawer-content">
-      <div className="drawer-heading"><h2 id="pitch-title">Pitch script</h2><button className="action" onClick={close} aria-label="Close pitch script"><X size={19} /></button></div>
-      <p className="muted">Three-minute SpendPilot walkthrough</p>
+      <div className="drawer-heading"><SheetTitle>Pitch script</SheetTitle><Button variant="outline" className="action" onClick={close} aria-label="Close pitch script"><X size={19} /></Button></div>
+      <SheetDescription>Three-minute SpendPilot walkthrough</SheetDescription>
       <ol>{beats.map(([time, title, copy]) => <li key={time}><span>{time}</span><div><strong>{title}</strong><p>{copy}</p></div></li>)}</ol>
     </div>
-  </dialog>;
+    </SheetContent>
+  </Sheet>;
 }

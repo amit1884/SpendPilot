@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, Clapperboard, FileSpreadsheet, RotateCcw, Upload } from "lucide-react";
 import { brands, emptyWorkspaceBrand } from "../../data/brands";
@@ -48,22 +49,22 @@ export function Header() {
         <div className="wordmark"><span className="brand-icon"><AudioLines size={21} /></span>SpendPilot<span className="wordmark-dot">.</span></div>
         {access && <div className="top-actions">
           {!access.demo && imported && <div className="agent-mode" role="group" aria-label="Agent mode">
-            <button type="button" aria-pressed={agentMode === "demo"} onClick={() => setAgentMode("demo")}>Demo Mode</button>
-            <button type="button" aria-pressed={agentMode === "live"} onClick={() => setAgentMode("live")}>Live Agent</button>
+            <Button type="button" variant="ghost" size="xs" aria-pressed={agentMode === "demo"} onClick={() => setAgentMode("demo")}>Demo Mode</Button>
+            <Button type="button" variant="ghost" size="xs" aria-pressed={agentMode === "live"} onClick={() => setAgentMode("live")}>Live Agent</Button>
           </div>}
           <input ref={file} hidden type="file" accept=".csv,text/csv" aria-label="CSV file" onChange={event => {
             const selected = event.target.files?.[0];
             if (selected) void upload(selected);
             event.target.value = "";
           }} />
-          <button className="action" onClick={() => file.current?.click()} aria-label="Upload CSV"><Upload size={15} /><span>Upload CSV</span></button>
-          {access.demo && <button className="action" onClick={() => setShowSamples(true)} aria-label="Sample CSVs" title="Sample CSVs"><FileSpreadsheet size={15} /><span>Sample CSVs</span></button>}
-          {access.demo && <button className="action" onClick={() => setPitch(true)} aria-label="Pitch script"><Clapperboard size={15} /><span>Pitch script</span></button>}
-          <button className="action reset" aria-label="Reset workspace" title="Reset workspace" onClick={() => { reset(); setNotice(""); }}><RotateCcw size={16} /></button>
+          <Button variant="outline" className="action" onClick={() => file.current?.click()} aria-label="Upload CSV"><Upload size={15} /><span>Upload CSV</span></Button>
+          {access.demo && <Button variant="outline" className="action" onClick={() => setShowSamples(true)} aria-label="Sample CSVs" title="Sample CSVs"><FileSpreadsheet size={15} /><span>Sample CSVs</span></Button>}
+          {access.demo && <Button variant="outline" className="action" onClick={() => setPitch(true)} aria-label="Pitch script"><Clapperboard size={15} /><span>Pitch script</span></Button>}
+          <Button variant="outline" className="action reset" aria-label="Reset workspace" title="Reset workspace" onClick={() => { reset(); setNotice(""); }}><RotateCcw size={16} /></Button>
         </div>}
       </div>
     </header>
-    {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss notification">×</button></div>}
+    {notice && <div className="notice" role="status">{notice}<Button variant="ghost" size="icon-xs" onClick={() => setNotice("")} aria-label="Dismiss notification">×</Button></div>}
     {imported && !notice && <div className="notice" role="status">Using imported channel data.</div>}
     {showSamples && <SampleCsvDialog close={() => setShowSamples(false)} load={(csv, name) => {
       applyCsv(csv, `Loaded ${name}. Compare the updated spend, revenue, and ROAS.`);

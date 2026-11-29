@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { ArrowUpRight, ChartNoAxesCombined, CircleAlert, Scissors, TimerReset } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { total } from "../../lib/mmmEngine";
@@ -11,7 +12,7 @@ export function QuickPrompts() {
     ["Explain YouTube sales", "Why shouldn't I cut YouTube if immediate clicks look slow?", TimerReset],
   ] as const;
   return <div className="quick-prompts">{prompts.map(([label, prompt, Icon]) =>
-    <button key={label} title={prompt} disabled={pending} onClick={() => void send(prompt)}>
+    <Button variant="outline" key={label} title={prompt} disabled={pending} onClick={() => void send(prompt)}>
       <Icon size={15} /><span>{label}</span><ArrowUpRight size={13} />
-    </button>)}</div>;
+    </Button>)}</div>;
 }

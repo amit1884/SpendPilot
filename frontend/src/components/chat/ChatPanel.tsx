@@ -1,3 +1,6 @@
+import { Card } from "../ui/card";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Check, CircleHelp, LoaderCircle, Sparkles } from "lucide-react";
 import Markdown from "react-markdown";
@@ -13,7 +16,7 @@ export function ChatPanel() {
     if (feed) feed.scrollTop = feed.scrollHeight;
   }, [chat, steps]);
 
-  return <section className="panel chat-panel" aria-label="Growth Copilot">
+  return <Card className="gap-0 py-0 panel chat-panel" role="region" aria-label="Growth Copilot">
     <div className="panel-heading chat-heading">
       <span className="copilot-icon"><Sparkles size={19} /></span>
       <div><h2>Growth Copilot</h2><p>{agentMode === "demo" ? "Simulated agent · no API key needed" : "Google ADK · Gemini 2.5 Flash"}</p></div>
@@ -30,9 +33,9 @@ export function ChatPanel() {
         {message.result?.proposedAllocation && (() => {
           const plan = message.result.proposedAllocation;
           const applied = Object.entries(plan).every(([key, value]) => Math.abs(liveSpend[key] - value) < .01);
-          return <button className="text-action" disabled={applied} onClick={() => apply(plan)}>
+          return <Button variant="link" className="text-action" disabled={applied} onClick={() => apply(plan)}>
             {applied && <Check size={14} />}{applied ? "Plan applied" : "Apply Plan to Sliders"}
-          </button>;
+          </Button>;
         })()}
       </article>)}
       {pending ? <div className="agent-progress" role="status" aria-label="Analysis progress">
@@ -53,10 +56,10 @@ export function ChatPanel() {
         event.preventDefault();
         if (draft.trim() && !pending) { void send(draft); setDraft(""); }
       }}>
-        <input value={draft} onChange={event => setDraft(event.target.value)} maxLength={2000} placeholder="Ask about your ad spend…" aria-label="Ask about your ad spend" />
-        <button type="submit" aria-label="Send message" disabled={!draft.trim() || pending}><ArrowUp size={19} /></button>
+        <Input value={draft} onChange={event => setDraft(event.target.value)} maxLength={2000} placeholder="Ask about your ad spend…" aria-label="Ask about your ad spend" />
+        <Button type="submit" aria-label="Send message" disabled={!draft.trim() || pending}><ArrowUp size={19} /></Button>
       </form>
       <p>Projections are estimates based on the selected dataset.</p>
     </div>
-  </section>;
+  </Card>;
 }

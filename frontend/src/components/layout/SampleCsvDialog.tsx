@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { Button } from "../ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
 import { Download, X } from "lucide-react";
 import metaHeavy from "../../data/sample-csv/meta-heavy.csv?raw";
 import leanMix from "../../data/sample-csv/lean-mix.csv?raw";
@@ -9,27 +10,25 @@ const samples = [
 ];
 
 export function SampleCsvDialog({ close, load }: { close: () => void; load: (csv: string, name: string) => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialog.current?.showModal(); }, []);
-
-  return <dialog className="drawer" ref={dialog} onCancel={close} aria-labelledby="sample-csv-title"
-    onClick={event => { if (event.target === event.currentTarget) close(); }}>
+  return <Sheet open onOpenChange={open => { if (!open) close(); }}>
+    <SheetContent className="drawer" showCloseButton={false}>
     <div className="drawer-content">
       <div className="drawer-heading">
-        <h2 id="sample-csv-title">Sample CSVs</h2>
-        <button className="action" onClick={close} aria-label="Close sample CSVs"><X size={19} /></button>
+        <SheetTitle>Sample CSVs</SheetTitle>
+        <Button variant="outline" className="action" onClick={close} aria-label="Close sample CSVs"><X size={19} /></Button>
       </div>
-      <p className="muted">Load an example for the selected brand and compare the dashboard. Each example replaces the current scenario.</p>
+      <SheetDescription>Load an example for the selected brand and compare the dashboard. Each example replaces the current scenario.</SheetDescription>
       <ul className="csv-samples">
         {samples.map(sample => <li key={sample.filename}>
           <div><strong>{sample.name}</strong><p>{sample.description}</p></div>
           <div className="csv-sample-actions">
-            <button className="action" onClick={() => load(sample.csv, sample.name)} aria-label={`Load ${sample.name}`}>Load sample</button>
-            <a className="action" href={`data:text/csv;charset=utf-8,${encodeURIComponent(sample.csv)}`}
-              download={sample.filename} aria-label={`Download ${sample.name} CSV`}><Download size={15} /> CSV</a>
+            <Button variant="outline" className="action" onClick={() => load(sample.csv, sample.name)} aria-label={`Load ${sample.name}`}>Load sample</Button>
+            <Button variant="outline" className="action" asChild><a href={`data:text/csv;charset=utf-8,${encodeURIComponent(sample.csv)}`}
+              download={sample.filename} aria-label={`Download ${sample.name} CSV`}><Download size={15} /> CSV</a></Button>
           </div>
         </li>)}
       </ul>
     </div>
-  </dialog>;
+    </SheetContent>
+  </Sheet>;
 }

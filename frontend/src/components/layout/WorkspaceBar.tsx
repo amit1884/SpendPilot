@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { Sheet, SheetContent, SheetTitle } from "../ui/sheet";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Building2, LogIn, Save, UserPlus, X } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
@@ -26,7 +30,6 @@ export function WorkspaceBar() {
   const [error, setError] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
   const [inviteUrl, setInviteUrl] = useState("");
-  const dialog = useRef<HTMLDialogElement>(null);
   const imported = useAppStore(state => state.imported);
   const openWorkspace = useAppStore(state => state.openWorkspace);
 
@@ -71,10 +74,6 @@ export function WorkspaceBar() {
     return () => window.removeEventListener("hashchange", update);
   }, []);
 
-  useEffect(() => {
-    if (panel && !dialog.current?.open) dialog.current?.showModal();
-  }, [panel]);
-
   function form(event: FormEvent<HTMLFormElement>, submit: (data: FormData) => Promise<void>) {
     event.preventDefault();
     if (!busy) {
@@ -97,32 +96,36 @@ export function WorkspaceBar() {
 
   return <>
     <div className="workspace-bar">
-      <Building2 size={17} aria-hidden="true" />
       {session ? <>
-        <select aria-label="Workspace" value={active?.id ?? ""} disabled={busy} onChange={event => {
-          const next = workspaces.find(item => item.id === event.target.value);
+        <Select value={active?.id ?? ""} disabled={busy || !workspaces.length} onValueChange={id => {
+          const next = workspaces.find(item => item.id === id);
           if (next) void run(() => switchTo(session, next));
         }}>
-          <option value="" disabled>Select workspace</option>
-          {workspaces.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
-        </select>
-        {!session.demo && <button className="action" disabled={busy} onClick={() => { setError(""); setPanel("new"); }}>New workspace</button>}
+          <SelectTrigger className="workspace-select themed-select" aria-label="Workspace">
+            <span className="select-icon"><Building2 size={15} aria-hidden="true" /></span>
+            <SelectValue placeholder="Select workspace" />
+          </SelectTrigger>
+          <SelectContent className="themed-select-menu" position="popper" align="start">
+            {workspaces.map(item => <SelectItem className="themed-select-item" value={item.id} key={item.id}>{item.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        {!session.demo && <Button variant="outline" className="action" disabled={busy} onClick={() => { setError(""); setPanel("new"); }}>New workspace</Button>}
         {active && !session.demo && <>
-          <button className="action" disabled={busy || !imported} onClick={() => void run(async () => {
+          <Button variant="outline" className="action" disabled={busy || !imported} onClick={() => void run(async () => {
             const { brand, liveSpend, imported } = useAppStore.getState();
             const scenario = { brand, liveSpendMap: liveSpend, imported };
             await workspaceApi(`/workspaces/${active.id}/scenario`, session.token, "PUT", scenario);
             useAppStore.setState({ savedScenario: scenario });
             setNotice(`Scenario saved to ${active.name}.`);
-          })}><Save size={14} /> Save scenario</button>
-          <button className="action" disabled={busy} onClick={() => void run(async () => {
+          })}><Save size={14} /> Save scenario</Button>
+          <Button variant="outline" className="action" disabled={busy} onClick={() => void run(async () => {
             setMembers(await workspaceApi<Member[]>(`/workspaces/${active.id}/members`, session.token));
             setInviteUrl("");
             setPanel("members");
-          })}><UserPlus size={14} /> Members</button>
+          })}><UserPlus size={14} /> Members</Button>
         </>}
         <span className="workspace-account">{session.demo ? "Demo account" : session.email}</span>
-        <button className="action" disabled={busy} onClick={() => void run(async () => {
+        <Button variant="outline" className="action" disabled={busy} onClick={() => void run(async () => {
           try { await workspaceApi("/auth/logout", session.token, "POST"); }
           finally {
             sessionStorage.removeItem(sessionKey);
@@ -132,34 +135,32 @@ export function WorkspaceBar() {
             setWorkspaces([]);
             setActive(null);
           }
-        })}>Sign out</button>
+        })}>Sign out</Button>
       </> : <>
         {!invite && <div className="demo-account-actions" aria-label="Demo accounts">
           {([["auraskin", "AuraSkin India"], ["voltkicks", "VoltKicks India"]] as const).map(([id, name]) =>
-            <button className="action" key={id} disabled={busy} onClick={() => void run(async () => {
+            <Button variant="outline" className="action" key={id} disabled={busy} onClick={() => void run(async () => {
               await restore(await workspaceApi<Session>(`/auth/demo/${id}`, undefined, "POST"));
-            })}>Try {name}</button>
+            })}>Try {name}</Button>
           )}
         </div>}
         <span className="workspace-account">Guest</span>
-        <button className="action" disabled={busy} onClick={() => { setError(""); setPanel("account"); }}><LogIn size={14} /> Sign in / Sign up</button>
+        <Button variant="outline" className="action" disabled={busy} onClick={() => { setError(""); setPanel("account"); }}><LogIn size={14} /> Sign in / Sign up</Button>
       </>}
     </div>
     {invite && <div className="notice" role="status">
       <span>Workspace invitation{session ? ` for the account signed in as ${session.email}` : ". Sign in or sign up with the invited email."}</span>
       {session?.demo ? <span>Sign out of the demo to accept.</span> :
-        <button className="action" disabled={busy} onClick={() => session ? void run(accept) : setPanel("account")}>{session ? "Accept invitation" : "Sign in"}</button>}
+        <Button variant="outline" className="action" disabled={busy} onClick={() => session ? void run(accept) : setPanel("account")}>{session ? "Accept invitation" : "Sign in"}</Button>}
     </div>}
     {notice && <div className="notice" role="status">{notice}</div>}
     {!panel && error && <div className="notice" role="alert">{error}</div>}
-    {panel && <dialog ref={dialog} className="drawer" aria-labelledby="workspace-dialog-title" onCancel={event => {
-      event.preventDefault();
-      if (!busy) setPanel(null);
-    }}>
+    <Sheet open={!!panel} onOpenChange={open => { if (!open && !busy) setPanel(null); }}>
+      <SheetContent className="drawer" showCloseButton={false} aria-describedby={undefined}>
       <div className="drawer-content workspace-dialog">
         <div className="drawer-heading">
-          <h2 id="workspace-dialog-title">{panel === "account" ? signup ? "Create account" : "Sign in" : panel === "new" ? "New workspace" : "Workspace members"}</h2>
-          <button className="action" disabled={busy} onClick={() => setPanel(null)} aria-label="Close workspace panel"><X size={19} /></button>
+          <SheetTitle>{panel === "account" ? signup ? "Create account" : "Sign in" : panel === "new" ? "New workspace" : "Workspace members"}</SheetTitle>
+          <Button variant="outline" className="action" disabled={busy} onClick={() => setPanel(null)} aria-label="Close workspace panel"><X size={19} /></Button>
         </div>
         {error && <p role="alert">{error}</p>}
         {panel === "account" && <form onSubmit={event => form(event, async data => {
@@ -168,13 +169,13 @@ export function WorkspaceBar() {
           });
           await restore(account);
         })}>
-          <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
-          <label>Password<input type="password" name="password" autoComplete={signup ? "new-password" : "current-password"} required minLength={10} maxLength={128} /></label>
+          <label>Email<Input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
+          <label>Password<Input type="password" name="password" autoComplete={signup ? "new-password" : "current-password"} required minLength={10} maxLength={128} /></label>
           {signup && <p className="muted">Use at least 10 characters.</p>}
-          <button className="action" disabled={busy}>{signup ? "Sign up" : "Sign in"}</button>
-          <button type="button" className="text-action" disabled={busy} onClick={() => { setSignup(!signup); setError(""); }}>
+          <Button variant="outline" className="action" disabled={busy}>{signup ? "Sign up" : "Sign in"}</Button>
+          <Button type="button" className="text-action" disabled={busy} onClick={() => { setSignup(!signup); setError(""); }}>
             {signup ? "Already have an account? Sign in" : "New to SpendPilot? Sign up"}
-          </button>
+          </Button>
         </form>}
         {panel === "new" && session && <form onSubmit={event => form(event, async data => {
           const created = await workspaceApi<Workspace>("/workspaces", session.token, "POST", { name: data.get("name") });
@@ -182,8 +183,8 @@ export function WorkspaceBar() {
           await switchTo(session, created);
           setPanel(null);
         })}>
-          <label>Workspace name<input name="name" required maxLength={80} /></label>
-          <button className="action" disabled={busy}>Create workspace</button>
+          <label>Workspace name<Input name="name" required maxLength={80} /></label>
+          <Button variant="outline" className="action" disabled={busy}>Create workspace</Button>
         </form>}
         {panel === "members" && session && active && <>
           <ul className="workspace-members">{members.map(member => <li key={member.email}><span>{member.email}</span><strong>{member.role}</strong></li>)}</ul>
@@ -191,20 +192,21 @@ export function WorkspaceBar() {
             const { token } = await workspaceApi<{ token: string }>(`/workspaces/${active.id}/invites`, session.token, "POST", { email: data.get("email") });
             setInviteUrl(`${location.origin}${location.pathname}#invite=${encodeURIComponent(token)}`);
           })}>
-            <label>Invite by email<input type="email" name="email" required maxLength={254} /></label>
-            <button className="action" disabled={busy}>Create invite link</button>
+            <label>Invite by email<Input type="email" name="email" required maxLength={254} /></label>
+            <Button variant="outline" className="action" disabled={busy}>Create invite link</Button>
           </form>}
           {inviteUrl && <div className="workspace-invite">
-            <label>Single-use link<input readOnly value={inviteUrl} onFocus={event => event.currentTarget.select()} /></label>
+            <label>Single-use link<Input readOnly value={inviteUrl} onFocus={event => event.currentTarget.select()} /></label>
             <p className="muted">Share with the invited person. Expires in seven days.</p>
-            <button className="action" onClick={() => void run(async () => {
+            <Button variant="outline" className="action" onClick={() => void run(async () => {
               await navigator.clipboard.writeText(inviteUrl);
               setNotice("Invite link copied.");
-            })}>Copy invite link</button>
+            })}>Copy invite link</Button>
             {notice && <p role="status">{notice}</p>}
           </div>}
         </>}
       </div>
-    </dialog>}
+      </SheetContent>
+    </Sheet>
   </>;
 }
