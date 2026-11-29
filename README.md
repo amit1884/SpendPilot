@@ -1,55 +1,60 @@
 # SpendPilot
 
-SpendPilot is an AI Growth CFO for D2C brands. It compares the return on the next rupee of ad spend, estimates avoidable spend, and models how sales respond to reallocations and budget cuts.
+SpendPilot helps D2C brands audit ad spend, compare budget allocations, estimate the impact of a budget cut, and explore how sales carry over across weeks.
 
-## Run locally
+**For local testing, run two processes: the FastAPI backend and the Vite frontend.** SQLite runs inside the backend, and Demo Mode runs its financial analysis in the browser. You can test the demo, accounts, CSV uploads, workspace switching, and invitations with no Gemini key, model quota, or email service.
 
-Use Python 3.12 and Node.js 20.19+ or 22.12+.
+## Start locally
 
-In terminal 1, start the API.
+Install Python 3.12, Node.js 20.19 or newer, and npm. The following commands assume a macOS or Linux shell. Start each terminal from the SpendPilot repository root.
+
+### Terminal 1 — FastAPI and SQLite
 
 ```sh
 cd backend
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-cp .env.example .env
-uvicorn app.main:app --reload --port 8000
+cp -n .env.example .env
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The backend runs deterministically with an empty `GEMINI_API_KEY`. To use Google ADK with Gemini 2.5 Flash, set the key in `backend/.env` and restart Uvicorn. The app switches to deterministic analysis after model errors or timeouts. Progress labels report execution status and tool names.
+Leave `GEMINI_API_KEY` blank for quota-free testing. The API creates the SQLite database on the first account or demo request at `backend/data/spendpilot.sqlite3`. Your local accounts, memberships, and saved scenarios survive restarts. To use a separate database for a fresh test, set `SPENDPILOT_DB` to a new absolute file path in `backend/.env` and restart the API.
 
-In terminal 2, start the dashboard.
+### Terminal 2 — Vite dashboard
 
 ```sh
 cd frontend
 npm ci
-cp .env.example .env
-npm run dev
+cp -n .env.example .env
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open [the local dashboard](http://localhost:5173). The API must be running to open a demo workspace. Once loaded, all four demo scenarios run in the browser. Set `VITE_API_URL` before building if your API uses a different address.
+Open [SpendPilot](http://localhost:5173/). Keep both terminals running. Use the same dashboard origin throughout a test, including when opening invite links. The default `VITE_API_URL` is `http://localhost:8000`. If you start the API on another port, update `frontend/.env` and restart Vite.
 
-## Accounts and workspaces
+Check the API from another terminal:
 
-Select **Sign in / Sign up**, create an account, and create a workspace. New workspaces start without dashboard data. Upload a CSV, then select **Save scenario** to store the dataset and current slider values. Use the workspace selector to open another workspace. Each workspace has its own saved scenario. Chat history is temporary.
+```sh
+curl -fsS http://localhost:8000/api/health
+```
 
-To invite someone, open **Members** as the workspace owner, enter their email, and choose **Create invite link**. Copy and share the link. The recipient signs in or signs up with the invited email and selects **Accept invitation**. Links expire after seven days and can be redeemed once.
+With the key blank, expect `{"status":"ok","engine":"google-adk","mode":"offline"}`. [Swagger UI](http://localhost:8000/docs) lists the API routes.
 
-The landing screen offers two password-free demo accounts, **AuraSkin India** and **VoltKicks India**. Each opens its own sample workspace. Demo changes are temporary. Gemini calls require a private workspace. The server stores accounts, sessions, memberships, invitations, and scenarios in `backend/data/spendpilot.sqlite3`. Set `SPENDPILOT_DB` to override the database path.
+## Test the demo without a key
 
-## Judge walkthrough
+1. Select **Try AuraSkin India**. The dashboard should start at ₹50L in monthly ad spend.
+2. In Growth Copilot, run **Audit ad waste**, **Reallocate budget**, **Stress-test a 20% cut**, and **Explain YouTube sales**. Each displays simulated progress before the response. Apply the cut to the original ₹50L baseline to see spend drop to ₹40L. The YouTube prompt opens the Lingering Sales Effect chart.
+3. Open **Sample CSVs** and load each example. In AuraSkin, **Meta-heavy budget** shows ₹50L spend, ₹1.30 Cr projected revenue, and 1.70× ROAS. **Lean channel mix** shows ₹40L spend, ₹1.45 Cr projected revenue, and 2.50× ROAS. **Reset workspace** restores the original dashboard.
+4. Sign out and choose **Try VoltKicks India**. Its original monthly spend is ₹80L.
 
-On the landing screen, choose **Try AuraSkin India** or **Try VoltKicks India**. Sign out to try the other demo account. Private workspaces also offer an agent mode selector after data is uploaded.
+The API opens each demo workspace and supplies its saved sample data. Once the workspace is loaded, the four prompts run locally in the browser. Demo edits are temporary. The **Pitch script** button opens a three-minute walkthrough.
 
-- **Demo Mode** is selected on page load. It generates repeatable sample responses with simulated progress in the browser from the selected brand and current slider values. After the workspace loads, this mode needs no API access, Gemini key, or model quota.
-- **Live Agent** streams Google ADK tool activity through FastAPI and requires a signed-in workspace and configured Gemini key for live responses. If the key is missing, Gemini reaches its quota, or the stream fails, the same prompt completes in Demo Mode. Select **Demo Mode** during a live request to restart the pending prompt in the browser. Each reply displays the mode that produced it.
+## Test accounts, CSV uploads, and invites
 
-Select AuraSkin India or VoltKicks India, then run a quick prompt in Growth Copilot. Apply the proposed plan to update the sliders and KPI cards. Use **Lock budget** to redistribute spend across the other channels when you move a slider. The **Pitch script** opens a three-minute walkthrough.
-
-Open **Sample CSVs** in the top bar to load or download two synthetic datasets. In the AuraSkin India demo workspace, **Meta-heavy budget** shows ₹50L spend, ₹1.30 Cr projected revenue, and 1.70× ROAS. **Lean channel mix** shows ₹40L spend, ₹1.45 Cr projected revenue, and 2.50× ROAS. Select **Reset workspace** to restore the preset.
-
-Use **Upload CSV** to import your own monthly INR data for one or more channels from the selected brand.
+1. Sign out of any demo account. Choose **Sign in / Sign up**, create a private account, and create a workspace. It starts on **Upload your data**.
+2. Select **Upload CSV** and use [lean-mix.csv](frontend/src/data/sample-csv/lean-mix.csv), or save the example below as a CSV. Select **Save scenario**, then reload the page to verify the workspace restores its data. Create another workspace and switch between them to check that each has a separate scenario.
+3. As the workspace owner, open **Members**, enter a second test email, and select **Create invite link**.
+4. Open the link in a private browsing window on the same computer. Sign up with the exact invited email and select **Accept invitation**. Verify that the shared workspace appears and its saved scenario opens. The link is single-use and expires after seven days.
 
 ```csv
 channel,spend,revenue
@@ -57,25 +62,28 @@ meta,2600000,4700000
 youtube,800000,1400000
 ```
 
-Use channel IDs or full names. The import calibrates each supplied channel's revenue curve to the CSV's observed paid revenue while retaining the preset curve shape. Private uploads start with zero organic revenue and use only the uploaded channel values. Demo imports retain the chosen demo workspace’s organic revenue baseline. Blended ROAS uses paid revenue divided by ad spend.
+CSV values are monthly spend and paid revenue in INR. Supported channel IDs are `meta`, `search`, `youtube`, and `qcomm`. Private workspaces start with zero organic revenue. The import calibrates preset curve shapes to the uploaded values, so forecasts remain modeled estimates. [Project guide](docs/project-guide.md)
 
-## Verify
+## Test Live Agent and fallback
 
-From the project root, compile the backend and build the frontend.
+- **No-key fallback:** In a private workspace with an uploaded CSV, select **Live Agent** and run an audit. With the key blank, the response should complete in **Demo Mode** and show that the Gemini key is missing.
+- **Optional Gemini test:** Set `GEMINI_API_KEY` in `backend/.env`, restart the API, and run one audit in **Live Agent**. Look for Google ADK tool activity and a **Live Agent** response label. Actual availability depends on the configured Gemini account and quota.
+- **Quota or timeout:** SpendPilot completes the same prompt with deterministic analysis if Gemini fails. You can also switch to **Demo Mode** during a live request to restart that prompt locally.
+
+Live Agent sends the prompt and financial tool results to Gemini. Use the included sample CSV for a smoke test.
+
+## Troubleshooting and build checks
+
+- If the dashboard cannot open a workspace, verify that both terminals are running and that the API health URL responds. A blank Gemini key is enough for every local flow except a live model call.
+- If a port is taken, stop the other process or choose a different port. For an API port change, update `VITE_API_URL` too.
+- If you reuse an existing environment, check the active versions with `python --version` and `node --version` before reinstalling dependencies.
+- Stop either local server with **Ctrl+C** in its terminal.
+
+From the repository root, verify Python syntax and the production frontend bundle:
 
 ```sh
 python3.12 -m py_compile backend/app/*.py
 npm --prefix frontend run build
 ```
 
-With Uvicorn running, `GET /api/health` reports engine configuration and `GET /api/brands` returns the presets. `POST /api/chat/stream` accepts a message, brand dataset, and spend map, then emits SSE `step` and `final` events. See [FastAPI's local OpenAPI UI](http://localhost:8000/docs) for the request schema.
-
-## Architecture
-
-The React dashboard uses Zustand for scenario state, Recharts for live plots, and a TypeScript mirror of the Python projection engine for interactive updates. FastAPI validates requests and streams execution events from Google ADK's `LlmAgent` and `Runner`. Four tools handle waste audits, reallocation, budget cuts, and the Lingering Sales Effect. `InMemorySessionService` isolates each request. [Google ADK agent documentation](https://adk.dev/agents/llm-agents/)
-
-The local API accepts requests from any origin and stores no conversation history. Use HTTPS, rate limits, restricted CORS, and a persistent database volume for a public deployment. Email verification, password recovery, and email delivery are outside the local workflow. When Gemini is enabled, chat prompts and financial tool results are submitted to the model provider.
-
-See the [project guide](docs/project-guide.md) for flow diagrams, API schemas and examples, and verification steps.
-
-See the [Codex evidence pack](docs/codex-evidence-pack.md) for lifecycle and verification records.
+For flow diagrams and API examples, see the [project guide](docs/project-guide.md). For implementation and verification history, see the [Codex evidence pack](docs/codex-evidence-pack.md).
