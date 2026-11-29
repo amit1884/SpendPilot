@@ -144,11 +144,12 @@ def sse(event, payload):
     return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
-async def stream_agent_response(req: ChatRequest, *, allow_live=True):
+async def stream_agent_response(req: ChatRequest, *, allow_live=True, offline_reason=None):
     baseline, tools = financial_tools(req)
     if allow_live and os.getenv("GEMINI_API_KEY"):
         yield sse("step", {"status": "Starting the Google ADK Growth CFO", "mode": "adk"})
         try:
+            from google.adk.agents.run_config import RunConfig
             from google.adk.runners import Runner
             from google.adk.sessions import InMemorySessionService
             from google.genai.types import Content, Part
@@ -164,6 +165,7 @@ async def stream_agent_response(req: ChatRequest, *, allow_live=True):
                 response = None
                 async for event in runner.run_async(
                     user_id=session.user_id, session_id=session.id,
+                    run_config=RunConfig(max_llm_calls=6),
                     new_message=Content(role="user", parts=[Part(text=f"Dataset: {context}\nRequest: {req.message}")]),
                 ):
                     for call in event.get_function_calls():
@@ -189,7 +191,7 @@ async def stream_agent_response(req: ChatRequest, *, allow_live=True):
             logger.warning("ADK request fell back to the offline engine (%s)", type(exc).__name__)
             yield sse("step", {"status": "Gemini unavailable · completing in Demo Mode", "mode": "offline"})
     else:
-        reason = "Gemini key missing" if allow_live else "Live Agent requires a private workspace"
+        reason = offline_reason or ("Gemini key missing" if allow_live else "Live Agent requires a private workspace")
         yield sse("step", {"status": f"{reason} · completing in Demo Mode", "mode": "offline"})
     for status in ("Reading portfolio baseline", "Calculating scenario and channel returns"):
         yield sse("step", {"status": status, "mode": "offline"})

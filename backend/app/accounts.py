@@ -47,6 +47,9 @@ CREATE TABLE IF NOT EXISTS members (
     role TEXT NOT NULL CHECK(role IN ('owner', 'member')),
     PRIMARY KEY(workspace_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS live_request_quota (
+    id INTEGER PRIMARY KEY CHECK(id = 1), utc_day INTEGER NOT NULL, used INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS invitations (
     token_hash TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id),
     email TEXT NOT NULL, expires INTEGER NOT NULL, accepted INTEGER NOT NULL DEFAULT 0

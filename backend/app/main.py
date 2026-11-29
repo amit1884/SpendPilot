@@ -12,19 +12,23 @@ from .accounts import bearer, current_user, database, is_demo_user, require_memb
 from .agent import stream_agent_response
 from .datasets import PRESET_BRANDS
 from .models import BrandDataset, ChatRequest
+from .rate_limits import ApiRateLimitMiddleware, configured_limit, reserve_live_request
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 app = FastAPI(title="SpendPilot API")
+live_requests_per_day = configured_limit("SPENDPILOT_LIVE_REQUESTS_PER_DAY", 30)
 app.include_router(router)
+app.add_middleware(ApiRateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST", "PUT"],
-    allow_headers=["Content-Type", "Authorization", "X-Workspace-Id"]
+    allow_headers=["Content-Type", "Authorization", "X-Workspace-Id"],
+    expose_headers=["Retry-After"],
 )
 
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "engine": "google-adk", "mode": "adk" if os.getenv("GEMINI_API_KEY") else "offline"}
+    return {"status": "ok", "engine": "google-adk", "mode": "adk" if os.getenv("GEMINI_API_KEY", "").strip() else "offline"}
 
 
 @app.get("/api/brands", response_model=list[BrandDataset])
@@ -46,9 +50,18 @@ def authorize_chat(
     return False
 
 
-@app.post("/api/chat/stream")
-async def chat(request: ChatRequest, allow_live: bool = Depends(authorize_chat)):
+@app.post("/api/chat/stream", responses={503: {"description": "Gemini API key is missing"}})
+def chat(request: ChatRequest, allow_live: bool = Depends(authorize_chat)):
+    offline_reason = None
+    if allow_live and not os.getenv("GEMINI_API_KEY", "").strip():
+        raise HTTPException(503, detail={
+            "code": "gemini_key_missing",
+            "message": "Live Agent requires a Gemini API key on the backend. Switch to Demo Mode to continue.",
+        })
+    if allow_live and not reserve_live_request(live_requests_per_day):
+        allow_live = False
+        offline_reason = "Daily Live Agent limit reached" if live_requests_per_day else "Live Agent is disabled"
     return StreamingResponse(
-        stream_agent_response(request, allow_live=allow_live), media_type="text/event-stream",
+        stream_agent_response(request, allow_live=allow_live, offline_reason=offline_reason), media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
