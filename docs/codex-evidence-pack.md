@@ -106,3 +106,11 @@ This document records how Codex contributes to SpendPilot and where to verify th
 - **Models** — Codex GPT-6 family, exact variant unknown. Browser checks used the deterministic demo workspace.
 - **Outcome** — Added violet selection and focus states, workspace iconography, and chart channel colors. Verified keyboard selection, Escape dismissal, the full workspace label at a narrow viewport, and the chart update when changing channels.
 - **Evidence** — [Workspace selector](../frontend/src/components/layout/WorkspaceBar.tsx) and [chart selector](../frontend/src/components/widgets/SaturationCurveWidget.tsx).
+
+### Bulk campaign CSV sample · 2026-11-29
+
+- **Stages** — Implementation and verification.
+- **Capabilities used** — Synthetic CSV generation, parser changes, production build, and local import checks.
+- **Models** — Codex GPT-6 family, exact variant unknown. CSV aggregation and calibration are deterministic.
+- **Outcome** — Added a 1,000-row campaign fixture and summed repeated channel records before calibration. Verified ₹50L spend, ₹1.15 Cr paid revenue, and 2.30× ROAS in both demo presets and the private workspace template.
+- **Evidence** — [Campaign sample](../frontend/src/data/sample-csv/campaign-performance-1000.csv) and [CSV import instructions](../README.md#test-accounts-csv-uploads-and-invites).

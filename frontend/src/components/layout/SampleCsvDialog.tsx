@@ -3,8 +3,11 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
 import { Download, X } from "lucide-react";
 import metaHeavy from "../../data/sample-csv/meta-heavy.csv?raw";
 import leanMix from "../../data/sample-csv/lean-mix.csv?raw";
+import campaignPerformance from "../../data/sample-csv/campaign-performance-1000.csv?raw";
 
 const samples = [
+  { name: "Campaign performance", filename: "campaign-performance-1000.csv", csv: campaignPerformance,
+    description: "1,000 rows · ₹50L spend · ₹1.15 Cr paid revenue" },
   { name: "Meta-heavy budget", filename: "meta-heavy.csv", csv: metaHeavy, description: "₹50L spend · ₹85L paid revenue" },
   { name: "Lean channel mix", filename: "lean-mix.csv", csv: leanMix, description: "₹40L spend · ₹1.00 Cr paid revenue" },
 ];

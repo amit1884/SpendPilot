@@ -48,9 +48,14 @@ export function importCsv(csv: string, brand: BrandDataset): BrandDataset {
       throw new Error("Each row needs a channel and valid non-negative INR amounts.");
     }
     if (!channel) throw new Error("Unknown channel: " + name);
-    if (imported.has(channel.id)) throw new Error("Duplicate channel: " + name);
     if (spend === 0 && sales > 0) throw new Error("Paid revenue requires positive spend for " + name + ".");
-    imported.set(channel.id, { spend, revenue: sales });
+    const previous = imported.get(channel.id);
+    const totalSpend = (previous?.spend ?? 0) + spend;
+    const totalRevenue = (previous?.revenue ?? 0) + sales;
+    if (totalSpend > maxSpend || totalRevenue > maxSpend) {
+      throw new Error("Combined spend and revenue must each be no more than ₹10 Cr for " + channel.name + ".");
+    }
+    imported.set(channel.id, { spend: totalSpend, revenue: totalRevenue });
   }
   return {
     ...brand,

@@ -52,7 +52,7 @@ The API opens each demo workspace and supplies its saved sample data. Once the w
 ## Test accounts, CSV uploads, and invites
 
 1. Sign out of any demo account. Choose **Sign in / Sign up**, create a private account, and create a workspace. It starts on **Upload your data**.
-2. Select **Upload CSV** and use [lean-mix.csv](frontend/src/data/sample-csv/lean-mix.csv), or save the example below as a CSV. Select **Save scenario**, then reload the page to verify the workspace restores its data. Create another workspace and switch between them to check that each has a separate scenario.
+2. Select **Upload CSV** and try the [1,000-row campaign sample](frontend/src/data/sample-csv/campaign-performance-1000.csv), the smaller [lean-mix.csv](frontend/src/data/sample-csv/lean-mix.csv), or the example below. The 1,000-row file totals ₹50L spend and ₹1.15 Cr paid revenue across four channels. Select **Save scenario**, then reload the page to verify the workspace restores its data. Create another workspace and switch between them to check that each has a separate scenario.
 3. As the workspace owner, open **Members**, enter a second test email, and select **Create invite link**.
 4. Open the link in a private browsing window on the same computer. Sign up with the exact invited email and select **Accept invitation**. Verify that the shared workspace appears and its saved scenario opens. The link is single-use and expires after seven days.
 
@@ -62,7 +62,7 @@ meta,2600000,4700000
 youtube,800000,1400000
 ```
 
-CSV values are monthly spend and paid revenue in INR. Supported channel IDs are `meta`, `search`, `youtube`, and `qcomm`. Private workspaces start with zero organic revenue. The import calibrates preset curve shapes to the uploaded values, so forecasts remain modeled estimates. [Project guide](docs/project-guide.md)
+CSV values are spend and paid revenue in INR for one monthly reporting period. Repeated rows for a channel are summed before the dashboard and models are updated. Supported channel IDs are `meta`, `search`, `youtube`, and `qcomm`. Private workspaces start with zero organic revenue. The import calibrates preset curve shapes to the uploaded values, so forecasts remain modeled estimates. [Project guide](docs/project-guide.md)
 
 ## Test Live Agent and fallback
 
