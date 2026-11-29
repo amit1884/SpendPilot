@@ -2,11 +2,25 @@
 
 This document records how Codex contributes to SpendPilot and where to verify the results.
 
-## Lifecycle Stages
+## Challenge lifecycle
 
-- **Setup** established contributor instructions and evidence tracking.
-- **Design, implementation, and verification** delivered and exercised the first full-stack build.
-- **Release and maintenance** have no entries yet.
+1. **Understand** — Identified the problem of allocating D2C ad spend when channel averages can hide diminishing returns. Defined the product around the next spending decision and the effect of a budget cut. [Project overview](../README.md)
+2. **Plan** — Planned the FastAPI and React split, matching Python and TypeScript projection engines, four ADK tools, and a deterministic demo path so reviewers can test without model quota. [Architecture and request flow](project-guide.md#architecture)
+3. **Build** — Implemented the dashboard, budget and carryover charts, tool-driven chat, CSV import, and private workspaces with scoped invitations. [Backend](../backend/app) · [Frontend](../frontend/src)
+4. **Test** — Exercised demo flows for both brands, a 1,000-row import, workspace isolation, rate limits, missing-key errors, and the production build. A local live audit returned a structured result from Gemini. A separate UI reallocation was observed in a user-provided screenshot. [Backend tests](../backend/tests/test_rate_limits.py) · [Live audit verification](#live-gemini-audit-verification--2026-11-29)
+5. **Review** — Checked implementation and browser behavior against the documented flows. Review findings led to clearer CTA contrast, explicit Live Agent configuration errors, and direct demo entry. The observed live reallocation still has the presentation gaps recorded below. [UI fix](https://github.com/amit1884/SpendPilot/commit/52d0bc2) · [Live UI findings](#live-agent-workspace-verification--2026-11-29)
+6. **Document** — Maintained the local setup guide, reproducible judge walkthrough, API and workspace flows, and repository guidance. [README](../README.md) · [Project guide](project-guide.md) · [AGENTS.md](../AGENTS.md)
+7. **Ship** — Pushed the source and commit history to GitHub, verified anonymous access to the public repository, and checked the hosted Vercel frontend and Render API over HTTP. Hosted Demo Mode and local setup provide two ways to evaluate the product. [GitHub repository](https://github.com/amit1884/SpendPilot) · [Hosted app](https://spend-pilot-codex.vercel.app/) · [Backend health](https://spendpilot-aqg6.onrender.com/api/health)
+8. **Automate** — Added automated regression tests for HTTP 429 and CORS behavior, daily quota reservation and reset, missing-key errors, and deterministic fallback. The frontend build also runs TypeScript checks before bundling. Both checks run locally without Gemini credentials. [Backend suite](../backend/tests/test_rate_limits.py) · [Frontend build script](../frontend/package.json)
+
+The first source commit is dated **29 November 2026**. Confirm that this falls within your individual challenge window before submitting. [Initial source commit](https://github.com/amit1884/SpendPilot/commit/a775148)
+
+## Evidence for reviewers
+
+- **Try the product** with either demo workspace. The [three-minute walkthrough](../README.md#three-minute-judge-walkthrough) gives the exact prompts and expected synthetic results.
+- **Verify the real agent** by following the [local Live Agent setup](../README.md#test-live-agent-and-fallback). The live API audit confirmed a Google ADK tool call and structured Gemini response. The in-app reallocation was also observed in a user-provided screenshot.
+- **Verify collaboration and data import** with the [workspace and CSV steps](../README.md#test-accounts-csv-uploads-and-invites) and the [1,000-row fixture](../frontend/src/data/sample-csv/campaign-performance-1000.csv).
+- **Review how it works** in the [architecture and API guide](project-guide.md). The deployment is suitable for demos. Render Free’s ephemeral filesystem can reset private workspace data after a restart or redeploy. Demo scenarios seed again when opened. [Render free service limits](https://render.com/docs/free)
 
 ## Evidence Log
 
@@ -33,7 +47,7 @@ This document records how Codex contributes to SpendPilot and where to verify th
 - **Capabilities used** — Workspace editing, frontend build, and scripted checks of streaming, fallback, and request cancellation.
 - **Models** — Codex GPT-6 family, exact variant unknown. Live Agent continues to target Gemini 2.5 Flash. Demo Mode uses local deterministic responses. The live integration was exercised with an ADK scripted model.
 - **Outcome** — Added a judge-facing mode selector, defaulted to Demo Mode, and made switching to Demo Mode immediately complete an in-flight prompt. Replies display their actual source.
-- **Evidence** — [Judge walkthrough](../README.md#judge-walkthrough), [mode routing](../frontend/src/store/useAppStore.ts), and [backend fallback](../backend/app/agent.py). The production build and scripted routing checks passed.
+- **Evidence** — [Judge walkthrough](../README.md#three-minute-judge-walkthrough), [mode routing](../frontend/src/store/useAppStore.ts), and [backend fallback](../backend/app/agent.py). The production build and scripted routing checks passed.
 
 ### Project architecture and API documentation · 2026-11-29
 
@@ -49,7 +63,7 @@ This document records how Codex contributes to SpendPilot and where to verify th
 - **Capabilities used** — Local FastAPI and Vite startup and interactive browser testing.
 - **Models** — Codex GPT-6 family, exact variant unknown. The browser exercised the deterministic demo and server fallback paths.
 - **Outcome** — Verified all four demo prompts, plan application, the ₹50L to ₹40L budget cut, the lingering-sales chart, and Live Agent fallback with a missing key. Browser checks ran in the Codex in-app browser because Chrome access was unavailable.
-- **Evidence** — [Judge walkthrough](../README.md#judge-walkthrough) and [agent request flow](project-guide.md#agent-request-flow).
+- **Evidence** — [Judge walkthrough](../README.md#three-minute-judge-walkthrough) and [agent request flow](project-guide.md#agent-request-flow).
 
 ### Sample CSV scenarios · 2026-11-29
 
@@ -57,7 +71,7 @@ This document records how Codex contributes to SpendPilot and where to verify th
 - **Capabilities used** — Fixture authoring, React UI editing, and interactive browser verification.
 - **Models** — Codex GPT-6 family, exact variant unknown. CSV import and KPI updates used local deterministic calculations.
 - **Outcome** — Added two synthetic CSV scenarios with one-click loading and download links. Verified that both files produce distinct projected revenue and ROAS values in the running dashboard.
-- **Evidence** — [Judge walkthrough](../README.md#judge-walkthrough), [Meta-heavy budget](../frontend/src/data/sample-csv/meta-heavy.csv), and [lean channel mix](../frontend/src/data/sample-csv/lean-mix.csv).
+- **Evidence** — [Judge walkthrough](../README.md#three-minute-judge-walkthrough), [Meta-heavy budget](../frontend/src/data/sample-csv/meta-heavy.csv), and [lean channel mix](../frontend/src/data/sample-csv/lean-mix.csv).
 
 ### Demo agent progress · 2026-11-29
 
@@ -73,7 +87,7 @@ This document records how Codex contributes to SpendPilot and where to verify th
 - **Capabilities used** — FastAPI and SQLite implementation, React workspace and invite flows, API contract checks, and browser testing.
 - **Models** — Codex GPT-6 family, exact variant unknown. Chat authorization checks used the deterministic server engine.
 - **Outcome** — Added accounts, session revocation, tenant-scoped scenario persistence, membership checks, and single-use owner invitations. The guest dashboard stays available, and Gemini calls require workspace membership.
-- **Evidence** — [Account and workspace API](project-guide.md#account-and-workspace-api) and [workspace walkthrough](../README.md#accounts-and-workspaces). API checks verified multiple memberships, cross-tenant access denial, invite email matching, replay prevention, saved scenario isolation, and logout. Browser checks verified signup, workspace creation, scenario saving, invite creation, and sign-out.
+- **Evidence** — [Account and workspace API](project-guide.md#account-and-workspace-api) and [workspace walkthrough](../README.md#test-accounts-csv-uploads-and-invites). API checks verified multiple memberships, cross-tenant access denial, invite email matching, replay prevention, saved scenario isolation, and logout. Browser checks verified signup, workspace creation, scenario saving, invite creation, and sign-out.
 
 ### Demo accounts and empty private workspaces · 2026-11-29
 
@@ -89,7 +103,7 @@ This document records how Codex contributes to SpendPilot and where to verify th
 - **Capabilities used** — Repository documentation, production build, and API contract checks with a temporary SQLite database.
 - **Models** — Codex GPT-6 family, exact variant unknown. The smoke test used the no-key deterministic fallback.
 - **Outcome** — Added a two-process setup and separate test instructions for demo accounts, private workspaces, CSV uploads, invitations, and optional Live Agent.
-- **Evidence** — [Local testing README](../README.md). Verified the health response, both demo budgets, the empty private workspace, and authenticated no-key fallback.
+- **Evidence** — [Local testing README](../README.md). Verified the health response, both demo budgets, the empty private workspace, and the no-key behavior at that stage. The current API rejects an explicit Live Agent request when the key is missing.
 
 ### Shared UI component migration · 2026-11-29
 
@@ -146,3 +160,35 @@ This document records how Codex contributes to SpendPilot and where to verify th
 - **Models** — Codex GPT-6 family, exact variant unknown. Missing-key checks make no model call.
 - **Outcome** — Private Live Agent requests with no Gemini key return HTTP 503 and show a configuration error in chat. Demo Mode and fallback for configured-agent failures remain available.
 - **Evidence** — [Live Agent API contract](project-guide.md#post-apichatstream) and [backend tests](../backend/tests/test_rate_limits.py).
+
+### Judge walkthrough and demo workspace guide · 2026-11-29
+
+- **Stages** — Maintenance and verification.
+- **Capabilities used** — Documentation and pitch script editing, deterministic scenario checks, and frontend build.
+- **Models** — Codex GPT-6 family, exact variant unknown. Scenario values were verified with the TypeScript demo engine and Python financial tools.
+- **Outcome** — Documented both demo accounts, reset behavior, CSV tests, and the path to local Gemini verification. Aligned the in-app pitch with the same-budget and budget-cut scenarios.
+- **Evidence** — [Judge walkthrough](../README.md#three-minute-judge-walkthrough), [demo workspace guide](project-guide.md#demo-and-private-workspaces), and [pitch script](../frontend/src/components/layout/DemoScriptDrawer.tsx).
+
+### Deployment configuration and account CTA contrast · 2026-11-29
+
+- **Stages** — Release, maintenance, and verification.
+- **Capabilities used** — Git commits and push, environment-template validation, production build, and public HTTP and CORS checks.
+- **Models** — Codex GPT-6 family, exact variant unknown. Deployment checks used API health, a preflight, and a login request with dummy credentials.
+- **Outcome** — Published backend and frontend configuration examples without credentials. Verified that the Vercel bundle targets the Render API and that the API accepts preflights from the Vercel origin. A later deployment check returned HTTP 200 from both services, confirmed the redesigned landing page in the bundle, and reported `offline` from backend health. Fixed the sign-in and signup CTA contrast and verified the frontend build.
+- **Evidence** — [Environment template commit](https://github.com/amit1884/SpendPilot/commit/72fe16b), [CTA contrast commit](https://github.com/amit1884/SpendPilot/commit/52d0bc2), [deployed dashboard](https://spend-pilot-codex.vercel.app/), and [deployed health endpoint](https://spendpilot-aqg6.onrender.com/api/health).
+
+### Live Agent workspace verification · 2026-11-29
+
+- **Stage** — Verification.
+- **Capabilities used** — Local service startup and inspection of a user-provided UI screenshot.
+- **Models** — Codex GPT-6 family, exact variant unknown. The UI run used Gemini 2.5 Flash through Google ADK.
+- **Outcome** — The screenshot showed a **Live Agent** reply and the `optimize_budget_allocation` tool step. It also exposed two presentation gaps in that reply. The proposed channel amounts were absent from the prose, and blended ROAS was labeled as Next-Rupee Return. The API audit was independently verified in the earlier live test. Live cut and YouTube scenarios were left untested to conserve quota.
+- **Evidence** — [Live Agent walkthrough](../README.md#test-live-agent-and-fallback) and [streaming API contract](project-guide.md#post-apichatstream).
+
+### Challenge submission review · 2026-11-29
+
+- **Stages** — Review, Document, and Automate.
+- **Capabilities used** — Repository inspection, evidence audit, Markdown link validation, and repeatable local verification commands.
+- **Models** — Codex GPT-6 family, exact variant unknown. Automated regression tests use a scripted ADK failure and deterministic responses.
+- **Outcome** — Mapped all eight challenge stages to existing project evidence. The submission records the actual automated checks and separates them from the locally verified Gemini run.
+- **Evidence** — [Challenge lifecycle](#challenge-lifecycle), [backend tests](../backend/tests/test_rate_limits.py), and [reviewer walkthrough](../README.md#three-minute-judge-walkthrough).
