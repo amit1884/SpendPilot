@@ -42,7 +42,7 @@ flowchart TD
     Switch --> Local
     Send --> Access{"Signed-in workspace member?"}
     Access -->|Guest or demo account| Offline
-    Access -->|Private workspace member| Key{"Gemini key configured?"}
+    Access -->|Private workspace member| Key{"Gemini key configured and daily quota available?"}
     Key -->|No| Offline["Run deterministic server analysis"]
     Key -->|Yes| Run["Run ADK tools and stream progress"]
     Run -->|Quota, timeout, or invalid result| Offline
@@ -53,7 +53,7 @@ flowchart TD
     Update --> Apply["Apply a proposed plan to update sliders and KPIs"]
 ```
 
-The backend gives the live agent 45 seconds before falling back. The UI labels deterministic answers **Demo Mode**, including answers calculated by the server after a live failure. The selected mode stays on **Live Agent** after automatic fallback, so the next prompt retries live unless the user switches modes.
+The backend gives the live agent 45 seconds and up to six ADK model calls before falling back. The UI labels deterministic answers **Demo Mode**, including answers calculated by the server after a live failure. The selected mode stays on **Live Agent** after automatic fallback, so the next prompt retries live unless the user switches modes.
 
 ### Financial tools and demo scenarios
 
@@ -86,7 +86,7 @@ Send `Content-Type: application/json` with three required fields.
 - `brand` is the full `BrandDataset`, including channel configurations.
 - `liveSpendMap` maps each brand channel ID to its current spend in INR. Its keys must match the brand channels exactly.
 
-Invalid input returns HTTP 422 with FastAPI's JSON `detail` array. The request schema rejects unknown fields. A valid request returns HTTP 200 with `text/event-stream`, `Cache-Control: no-cache`, and `X-Accel-Buffering: no`. There is no mode field in the request. The UI's Demo Mode runs in the browser, while the API also checks workspace access, Gemini configuration, and availability. Guest and demo account requests run the server demo. For a live call, send both `Authorization: Bearer <token>` and `X-Workspace-Id: <id>`. An invalid session returns 401, a missing workspace header with a valid session returns 400, and a workspace outside the session user’s memberships returns 404.
+Invalid input returns HTTP 422 with FastAPI's JSON `detail` array. The request schema rejects unknown fields. A valid request returns HTTP 200 with `text/event-stream`, `Cache-Control: no-cache`, and `X-Accel-Buffering: no`. There is no mode field in the request. The UI's Demo Mode runs in the browser, while the API also checks workspace access, Gemini configuration, and availability. Guest and demo account requests run the server demo. For a live call, send both `Authorization: Bearer <token>` and `X-Workspace-Id: <id>`. An invalid session returns 401, a missing workspace header with a valid session returns 400, and a workspace outside the session user’s memberships returns 404. An authenticated Live Agent request without a configured Gemini key returns HTTP 503 JSON with `detail.code: "gemini_key_missing"` and a user-facing `detail.message`. No SSE events are sent for this error.
 
 Example using `curl` and `jq` to run an audit against the first preset.
 
@@ -120,6 +120,14 @@ data: {"replyMarkdown":"**₹8.5L** is beyond the 1.5× Next-Rupee Return thresh
 - `final` contains `replyMarkdown`, `activeWidgets`, and three nullable fields. `focusedChannelId` selects a channel, `proposedAllocation` holds spend by channel ID for a plan, and `scenarioLabel` names that plan.
 - Widget IDs are `budget_reallocator` for the budget sliders, `saturation_curve` for Diminishing Returns, and `lingering_impact` for the four-week Lingering Sales Effect chart.
 
+## API rate limits
+
+- Each client IP gets 60 requests per minute across `/api/*`. POSTs under `/api/auth/*` and to `/api/invites/accept` share a stricter limit of 10 per minute. POSTs to `/api/chat/stream` have a limit of 8 per minute.
+- Blocked requests return HTTP 429 with a JSON `detail` message and a CORS-exposed `Retry-After` header in seconds. `/api/health` and CORS preflights are exempt.
+- Per-IP counters are in memory and apply per backend process. On Render’s public ingress, the limiter reads the platform-provided Cloudflare client IP. Elsewhere, it uses the socket peer. [Render client IP guidance](https://render.com/articles/host-pocketbase-on-render)
+- The SQLite quota admits up to 30 Live Agent requests across all accounts per UTC day. Failed live attempts count. When the quota is reached, chat returns an offline `step` and a normal `final` event. The quota survives restarts only when the SQLite file persists.
+- Override the limits with the variables in the [backend env example](../backend/.env.example). From `backend/`, run `python -m unittest discover -s tests -v` to verify CORS, rate-limit responses, and the daily quota.
+
 ## Account and workspace API
 
 ```mermaid
@@ -147,11 +155,13 @@ Protected routes accept `Authorization: Bearer <token>`. Sessions expire after 2
 
 ## Running and verifying changes
 
+Use the [deployed SpendPilot dashboard](https://spend-pilot-codex.vercel.app/) for the product walkthrough in Demo Mode and the [deployed API docs](https://spendpilot-aqg6.onrender.com/docs) for endpoint exploration. For a Gemini-powered Live Agent test, run the app locally with your own key because the hosted deployment has limited Gemini quota.
+
 Use the [local setup instructions](../README.md#run-locally) for Python 3.12, Node.js, and the two dev servers. Set `VITE_API_URL` for a different API origin. Configure `backend/.env` with `GEMINI_API_KEY` to enable live calls. Keep the key on the server. The local API allows all CORS origins. Guest chat is limited to the deterministic engine. Workspace routes require a valid session and enforce membership. Live calls send the prompt, brand context, and requested financial tool results to Gemini.
 
 - Run `python3.12 -m py_compile backend/app/*.py` and `npm --prefix frontend run build` from the repository root.
 - Open a demo workspace with the API running, then test the four quick prompts in Demo Mode. Apply a recommendation and verify that the sliders, spend, and KPI projections update.
-- Start the API and run the SSE example. With a configured Gemini key, check Live Agent tool steps and the final payload. With the key absent, confirm a fallback step and a final payload.
+- Start the API and run the guest SSE example to test deterministic output. For a private workspace, check Live Agent tool steps and the final payload with a Gemini key. With the key absent, confirm HTTP 503 and a configuration error in the UI.
 - Switch to Demo Mode during a pending live request and confirm that the same prompt completes once. Repeat the scenario checks for both brands when changing budget logic.
 
 Update this guide, its Mermaid diagrams, and its API examples with changes to the corresponding behavior. Record Codex-assisted implementation and verification in the [Codex evidence pack](codex-evidence-pack.md).

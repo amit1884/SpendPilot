@@ -107,6 +107,22 @@ This document records how Codex contributes to SpendPilot and where to verify th
 - **Outcome** — Added violet selection and focus states, workspace iconography, and chart channel colors. Verified keyboard selection, Escape dismissal, the full workspace label at a narrow viewport, and the chart update when changing channels.
 - **Evidence** — [Workspace selector](../frontend/src/components/layout/WorkspaceBar.tsx) and [chart selector](../frontend/src/components/widgets/SaturationCurveWidget.tsx).
 
+### Backend request limits · 2026-11-29
+
+- **Stages** — Maintenance and verification.
+- **Capabilities used** — FastAPI middleware, atomic SQLite quota tracking, Render documentation lookup, and automated API tests.
+- **Models** — Codex GPT-6 family, exact variant unknown. Verification used a scripted ADK failure and deterministic fallback.
+- **Outcome** — Added configurable per-IP request limits and a shared daily Live Agent budget. Verified CORS on HTTP 429, health and preflight exemptions, concurrent reservation, UTC reset, and continued chat in Demo Mode after quota exhaustion.
+- **Evidence** — [Rate limit contract](project-guide.md#api-rate-limits) and [automated tests](../backend/tests/test_rate_limits.py).
+
+### Live Gemini audit verification · 2026-11-29
+
+- **Stage** — Verification.
+- **Capabilities used** — Local FastAPI SSE smoke test with a temporary SQLite database and the configured Gemini key.
+- **Models** — Codex GPT-6 family, exact variant unknown. The backend used Gemini 2.5 Flash through Google ADK.
+- **Outcome** — The synthetic AuraSkin audit returned HTTP 200, ran `audit_ad_waste`, and emitted a structured final event without offline fallback. The final reply flagged ₹8.5L and identified Meta Ads as the largest contributor.
+- **Evidence** — [Live Agent test instructions](../README.md#test-live-agent-and-fallback) and [agent implementation](../backend/app/agent.py).
+
 ### Bulk campaign CSV sample · 2026-11-29
 
 - **Stages** — Implementation and verification.
@@ -114,3 +130,19 @@ This document records how Codex contributes to SpendPilot and where to verify th
 - **Models** — Codex GPT-6 family, exact variant unknown. CSV aggregation and calibration are deterministic.
 - **Outcome** — Added a 1,000-row campaign fixture and summed repeated channel records before calibration. Verified ₹50L spend, ₹1.15 Cr paid revenue, and 2.30× ROAS in both demo presets and the private workspace template.
 - **Evidence** — [Campaign sample](../frontend/src/data/sample-csv/campaign-performance-1000.csv) and [CSV import instructions](../README.md#test-accounts-csv-uploads-and-invites).
+
+### Signed-out landing page · 2026-11-29
+
+- **Stages** — Implementation and verification.
+- **Capabilities used** — React UI and responsive styling, production build, and interactive browser testing.
+- **Models** — Codex GPT-6 family, exact variant unknown. The landing preview uses the deterministic demo dataset.
+- **Outcome** — Added a signed-out product preview and separate account and demo actions. Verified that the hero's **Try a demo** button opens the AuraSkin workspace directly.
+- **Evidence** — [Guest landing component](../frontend/src/components/layout/GuestLanding.tsx).
+
+### Explicit Live Agent configuration error · 2026-11-29
+
+- **Stages** — Maintenance and verification.
+- **Capabilities used** — FastAPI error contract, frontend error handling, automated API checks, and frontend build.
+- **Models** — Codex GPT-6 family, exact variant unknown. Missing-key checks make no model call.
+- **Outcome** — Private Live Agent requests with no Gemini key return HTTP 503 and show a configuration error in chat. Demo Mode and fallback for configured-agent failures remain available.
+- **Evidence** — [Live Agent API contract](project-guide.md#post-apichatstream) and [backend tests](../backend/tests/test_rate_limits.py).
