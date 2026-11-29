@@ -172,8 +172,8 @@ export function WorkspaceBar() {
           <label>Email<Input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
           <label>Password<Input type="password" name="password" autoComplete={signup ? "new-password" : "current-password"} required minLength={10} maxLength={128} /></label>
           {signup && <p className="muted">Use at least 10 characters.</p>}
-          <Button variant="outline" className="action" disabled={busy}>{signup ? "Sign up" : "Sign in"}</Button>
-          <Button type="button" className="text-action" disabled={busy} onClick={() => { setSignup(!signup); setError(""); }}>
+          <Button type="submit" className="action" disabled={busy}>{signup ? "Sign up" : "Sign in"}</Button>
+          <Button type="button" variant="link" className="text-action" disabled={busy} onClick={() => { setSignup(!signup); setError(""); }}>
             {signup ? "Already have an account? Sign in" : "New to SpendPilot? Sign up"}
           </Button>
         </form>}
