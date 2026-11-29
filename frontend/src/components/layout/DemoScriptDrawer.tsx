@@ -3,10 +3,10 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
 import { X } from "lucide-react";
 
 const beats = [
-  ["0:00", "The hook", "Open AuraSkin India. The blended number hides the fact that the next rupee in one channel can earn much less than in another."],
-  ["0:40", "Waste audit", "Run the waste audit. Point out the flagged spend and compare current spend with the Diminishing Returns curve."],
-  ["1:30", "Reallocate the budget", "Run the reallocation prompt and apply the plan. The total budget stays fixed while projected revenue updates."],
-  ["2:20", "Stress-test a 20% cut", "Run the 20% cut prompt and show the retained revenue. Open the YouTube scenario and compare week one with weeks two through four."],
+  ["0:00", "Start with ₹50L", "Open AuraSkin India. Ask which channel should get the next rupee and show the original spend and projected revenue."],
+  ["0:40", "Audit Meta spend", "Click Audit ad waste. The model flags ₹8.5L in Meta Ads. Compare its current spend with the Diminishing Returns curve."],
+  ["1:30", "Reallocate the same budget", "Click Reallocate budget, then Apply Plan to Sliders. Spend stays at ₹50L while projected monthly revenue rises by about ₹1.95L."],
+  ["2:20", "Test a cut and check sales timing", "Reset the workspace, then stress-test a 20% cut. The ₹40L plan retains 86.3% of original projected revenue. Reset again and use Explain YouTube sales to compare week one with weeks two to four."],
 ];
 
 export function DemoScriptDrawer({ close }: { close: () => void }) {

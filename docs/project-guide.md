@@ -2,6 +2,23 @@
 
 SpendPilot lets D2C teams audit ad spend, model budget changes, and compare projected sales. The landing screen offers AuraSkin and VoltKicks demo accounts. New private workspaces start with an upload prompt. Live Agent uses Google ADK and Gemini 2.5 Flash through FastAPI.
 
+## Demo and private workspaces
+
+- **Try a demo** or **Try AuraSkin India** opens a fictional skincare portfolio with ₹50L in monthly spend.
+- **Try VoltKicks India** opens a fictional sneaker portfolio with ₹80L in monthly spend.
+- **Create an account** or **Sign in** opens the private workspace flow. A new workspace prompts for a CSV. An existing workspace opens its saved scenario.
+
+Open the [hosted dashboard](https://spend-pilot-codex.vercel.app/) and use the [three-minute judge walkthrough](../README.md#three-minute-judge-walkthrough). On a demo account, use **Sample CSVs** to load or download examples. Applying a scenario changes the current slider values. Later prompts use those values, so reset before comparing against the original preset. **Reset workspace** clears the conversation and restores the seeded demo. Sign out to switch demo accounts or enter a private workspace.
+
+The demo button calls `POST /api/auth/demo/{brand_id}`. The API issues a session and provides the seeded scenario via the workspace API. The browser runs subsequent demo calculations locally. Demo sessions can read the seeded workspace. The API rejects permanent writes and membership changes. For local Gemini testing, create a private workspace, upload a sample CSV, and select **Live Agent**.
+
+### How to read the results
+
+- **Blended ROAS** divides paid revenue by spend across funded channels. **Next-Rupee Return** estimates the return on the next ₹10,000 of channel spend. A profitable channel can still have a low next-rupee estimate.
+- **Flagged spend** is the model’s estimate of spend below the built-in 1.5× return threshold. This threshold is an app assumption.
+- **Projected revenue** includes the brand’s organic baseline. Private CSV imports start with zero organic revenue. The reallocation and cut scenarios use a greedy budget optimizer to compare available channels.
+- **Lingering Sales Effect** splits modeled channel revenue across four weeks. A single CSV reporting period provides observed spend and paid revenue. Scenario estimates use calibrated preset curves and carryover assumptions, and the demo brands are synthetic.
+
 ## Architecture
 
 ```mermaid
@@ -37,14 +54,17 @@ flowchart TD
     Prompt["Submit a prompt or select a quick prompt"] --> Selected{"Selected mode"}
     Selected -->|Demo Mode| Local["Simulate progress and run deterministic browser analysis"]
     Selected -->|Live Agent| Send["POST prompt, brand, and current spend"]
-    Send -->|HTTP or stream failure, or 50-second client deadline| Local
+    Send -->|Transport failure or 50-second client deadline| Local
+    Send -->|Gemini key missing| ConfigError["Show configuration error"]
     Send -->|Switch to Demo Mode while pending| Switch["Abort stream and replay prompt in browser"]
     Switch --> Local
     Send --> Access{"Signed-in workspace member?"}
     Access -->|Guest or demo account| Offline
-    Access -->|Private workspace member| Key{"Gemini key configured and daily quota available?"}
-    Key -->|No| Offline["Run deterministic server analysis"]
-    Key -->|Yes| Run["Run ADK tools and stream progress"]
+    Access -->|Private workspace member| Key{"Gemini key configured?"}
+    Key -->|No| ConfigError
+    Key -->|Yes| Quota{"Daily quota available?"}
+    Quota -->|No| Offline["Run deterministic server analysis"]
+    Quota -->|Yes| Run["Run ADK tools and stream progress"]
     Run -->|Quota, timeout, or invalid result| Offline
     Run -->|Validated response| Final["Receive final SSE event"]
     Offline --> Final
@@ -157,7 +177,7 @@ Protected routes accept `Authorization: Bearer <token>`. Sessions expire after 2
 
 Use the [deployed SpendPilot dashboard](https://spend-pilot-codex.vercel.app/) for the product walkthrough in Demo Mode and the [deployed API docs](https://spendpilot-aqg6.onrender.com/docs) for endpoint exploration. For a Gemini-powered Live Agent test, run the app locally with your own key because the hosted deployment has limited Gemini quota.
 
-Use the [local setup instructions](../README.md#run-locally) for Python 3.12, Node.js, and the two dev servers. Set `VITE_API_URL` for a different API origin. Configure `backend/.env` with `GEMINI_API_KEY` to enable live calls. Keep the key on the server. The local API allows all CORS origins. Guest chat is limited to the deterministic engine. Workspace routes require a valid session and enforce membership. Live calls send the prompt, brand context, and requested financial tool results to Gemini.
+Use the [local setup instructions](../README.md#start-locally) for Python 3.12, Node.js, and the two dev servers. Set `VITE_API_URL` for a different API origin. Configure `backend/.env` with `GEMINI_API_KEY` to enable live calls. Keep the key on the server. The local API allows all CORS origins. Guest chat is limited to the deterministic engine. Workspace routes require a valid session and enforce membership. Live calls send the prompt, brand context, and requested financial tool results to Gemini.
 
 - Run `python3.12 -m py_compile backend/app/*.py` and `npm --prefix frontend run build` from the repository root.
 - Open a demo workspace with the API running, then test the four quick prompts in Demo Mode. Apply a recommendation and verify that the sliders, spend, and KPI projections update.

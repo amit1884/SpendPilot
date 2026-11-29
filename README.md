@@ -1,17 +1,37 @@
 # SpendPilot
 
-SpendPilot helps D2C brands audit ad spend, compare budget allocations, estimate the impact of a budget cut, and explore how sales carry over across weeks.
-
-**For local testing, run two processes: the FastAPI backend and the Vite frontend.** SQLite runs inside the backend, and Demo Mode runs its financial analysis in the browser. You can test the demo, accounts, CSV uploads, workspace switching, and invitations with no Gemini key, model quota, or email service.
+**SpendPilot helps D2C growth teams decide where their next rupee of ad spend should go.** A channel can look strong on average while earning less on the next rupee. SpendPilot identifies that point, proposes a budget scenario, and lets teams see the projected impact before changing what they spend.
 
 ## Where to test
 
-- **Test the product on the deployed app.** Open the [SpendPilot dashboard](https://spend-pilot-codex.vercel.app/) and choose **Try AuraSkin India** or **Try VoltKicks India**. Use Demo Mode for the four scenarios, and sign up if you want to test CSV uploads and workspace sharing. The [deployed API documentation](https://spendpilot-aqg6.onrender.com/docs) is also available.
-- **Test the Gemini-powered Live Agent locally.** The hosted deployment has limited Gemini quota. Follow [Start locally](#start-locally), add your own Gemini API key to `backend/.env`, and follow [Test Live Agent and fallback](#test-live-agent-and-fallback).
+- **Start with the hosted demo.** Open the [SpendPilot dashboard](https://spend-pilot-codex.vercel.app/) and select **Try a demo** to open AuraSkin India, or choose either demo workspace card. The four scenarios work without an API key. For API exploration, open the [deployed Swagger UI](https://spendpilot-aqg6.onrender.com/docs).
+- **Test Google ADK and Gemini locally.** The hosted deployment has limited Gemini quota. Follow [Start locally](#start-locally), add your own `GEMINI_API_KEY` to `backend/.env`, and follow [Test Live Agent and fallback](#test-live-agent-and-fallback). Live Agent requires a private workspace with a CSV uploaded.
+
+## Three-minute judge walkthrough
+
+1. **Open AuraSkin India.** The fictional skincare brand starts at **₹50L monthly ad spend** and **₹1.38 Cr projected monthly revenue**. Click **Audit ad waste** to see **₹8.5L flagged**, all in Meta Ads. The Diminishing Returns chart shows the channel’s current spend.
+2. **Ask what to do with the same budget.** Click **Reallocate budget**, then **Apply Plan to Sliders**. The proposed allocation keeps spend at **₹50L** and raises modeled monthly revenue to **₹1.40 Cr**, about **₹1.95L higher** than the original projection. The sliders, KPI cards, and chart update together.
+3. **Stress-test a cut.** Select **Reset workspace**, click **Stress-test a 20% cut**, and apply the plan. Starting from the original preset makes the comparison repeatable. Spend drops to **₹40L**, and the model retains **86.3%** of baseline projected revenue.
+4. **Show why timing matters.** Reset again and click **Explain YouTube sales**. The Lingering Sales Effect chart shows about **₹6.0L** in week one and **₹8.1L** combined across weeks two through four.
+
+Each example uses synthetic data and modeled projections. The in-app **Pitch script** gives the same sequence. For a second dataset, sign out and open **Try VoltKicks India**. This fictional sneaker brand starts at **₹80L spend**, **₹2.04 Cr projected revenue**, and **₹17.5L flagged spend**.
+
+## Why SpendPilot stands out
+
+- **A decision workflow with a visible result.** The user goes from a natural-language question to a proposed allocation, then applies it and sees the projected impact beside the existing budget. The team can inspect or adjust the numbers before saving.
+- **An agent grounded in financial tools.** Google ADK connects Gemini 2.5 Flash to Python tools for the waste audit, reallocation, budget-cut simulation, and sales carryover. Live Agent streams tool activity and returns a structured response that drives the dashboard. A live Gemini audit was verified end to end through the local API. [Codex evidence pack](docs/codex-evidence-pack.md#live-gemini-audit-verification--2026-11-29)
+- **Two distinct ways to evaluate it.** The hosted demo is repeatable and independent of model quota. Local Live Agent testing shows the same product workflow with real tool calls. The UI identifies which mode produced each reply.
+- **A path from demo to team use.** Import a one-month CSV, including the bundled 1,000-row example, save a scenario to a private workspace, and invite a teammate. Each workspace stores its own saved scenario. The model separates paid ROAS from Next-Rupee Return and makes its forecasting assumptions explicit.
+
+## How demo workspaces work
+
+The backend opens a password-free demo account and loads its seeded sample workspace. Once it is open, the browser runs Demo Mode’s deterministic analysis and simulated progress for all four quick prompts. Changes to sliders, applied plans, and imported CSVs stay in the current browser session. Select **Reset workspace** to restore that demo’s original data and clear the conversation. Sign out to choose the other demo or create a private workspace.
+
+Use **Sample CSVs** to load or download a different dataset. In AuraSkin, **Meta-heavy budget** produces ₹50L spend, ₹1.30 Cr projected revenue, and 1.70× ROAS. **Lean channel mix** produces ₹40L spend, ₹1.45 Cr projected revenue, and 2.50× ROAS. The [1,000-row campaign sample](frontend/src/data/sample-csv/campaign-performance-1000.csv) tests channel aggregation. To try your own numbers, use **Upload CSV**. To save them for reuse, upload into a private workspace and select **Save scenario**.
 
 ## Start locally
 
-Install Python 3.12, Node.js 20.19 or newer, and npm. The following commands assume a macOS or Linux shell. Start each terminal from the SpendPilot repository root.
+Run FastAPI and Vite locally. SQLite runs inside the backend. Install Python 3.12, Node.js 20.19 or newer, and npm. The following commands assume a macOS or Linux shell. Start each terminal from the SpendPilot repository root.
 
 ### Terminal 1 — FastAPI and SQLite
 
@@ -44,15 +64,6 @@ curl -fsS http://localhost:8000/api/health
 ```
 
 With the key blank, expect `{"status":"ok","engine":"google-adk","mode":"offline"}`. [Swagger UI](http://localhost:8000/docs) lists the API routes.
-
-## Test the demo without a key
-
-1. Select **Try AuraSkin India**. The dashboard should start at ₹50L in monthly ad spend.
-2. In Growth Copilot, run **Audit ad waste**, **Reallocate budget**, **Stress-test a 20% cut**, and **Explain YouTube sales**. Each displays simulated progress before the response. Apply the cut to the original ₹50L baseline to see spend drop to ₹40L. The YouTube prompt opens the Lingering Sales Effect chart.
-3. Open **Sample CSVs** and load each example. In AuraSkin, **Meta-heavy budget** shows ₹50L spend, ₹1.30 Cr projected revenue, and 1.70× ROAS. **Lean channel mix** shows ₹40L spend, ₹1.45 Cr projected revenue, and 2.50× ROAS. **Reset workspace** restores the original dashboard.
-4. Sign out and choose **Try VoltKicks India**. Its original monthly spend is ₹80L.
-
-The API opens each demo workspace and supplies its saved sample data. Once the workspace is loaded, the four prompts run locally in the browser. Demo edits are temporary. The **Pitch script** button opens a three-minute walkthrough.
 
 ## Test accounts, CSV uploads, and invites
 
