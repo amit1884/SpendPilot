@@ -1,10 +1,11 @@
+import { GuestLanding } from "./GuestLanding";
 import { Sheet, SheetContent, SheetTitle } from "../ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Building2, LogIn, Save, UserPlus, X } from "lucide-react";
+import { Building2, Save, UserPlus, X } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { workspaceApi } from "../../lib/workspaceApi";
 import type { Member, Scenario, Session, Workspace } from "../../lib/workspaceApi";
@@ -95,8 +96,7 @@ export function WorkspaceBar() {
   }
 
   return <>
-    <div className="workspace-bar">
-      {session ? <>
+    {session && <div className="workspace-bar">
         <Select value={active?.id ?? ""} disabled={busy || !workspaces.length} onValueChange={id => {
           const next = workspaces.find(item => item.id === id);
           if (next) void run(() => switchTo(session, next));
@@ -136,25 +136,19 @@ export function WorkspaceBar() {
             setActive(null);
           }
         })}>Sign out</Button>
-      </> : <>
-        {!invite && <div className="demo-account-actions" aria-label="Demo accounts">
-          {([["auraskin", "AuraSkin India"], ["voltkicks", "VoltKicks India"]] as const).map(([id, name]) =>
-            <Button variant="outline" className="action" key={id} disabled={busy} onClick={() => void run(async () => {
-              await restore(await workspaceApi<Session>(`/auth/demo/${id}`, undefined, "POST"));
-            })}>Try {name}</Button>
-          )}
-        </div>}
-        <span className="workspace-account">Guest</span>
-        <Button variant="outline" className="action" disabled={busy} onClick={() => { setError(""); setPanel("account"); }}><LogIn size={14} /> Sign in / Sign up</Button>
-      </>}
-    </div>
+    </div>}
     {invite && <div className="notice" role="status">
       <span>Workspace invitation{session ? ` for the account signed in as ${session.email}` : ". Sign in or sign up with the invited email."}</span>
       {session?.demo ? <span>Sign out of the demo to accept.</span> :
         <Button variant="outline" className="action" disabled={busy} onClick={() => session ? void run(accept) : setPanel("account")}>{session ? "Accept invitation" : "Sign in"}</Button>}
     </div>}
     {notice && <div className="notice" role="status">{notice}</div>}
-    {!panel && error && <div className="notice" role="alert">{error}</div>}
+    {session && !panel && error && <div className="notice" role="alert">{error}</div>}
+    {!session && <GuestLanding busy={busy} invite={!!invite} error={panel ? "" : error}
+      onAccount={create => { setSignup(create); setError(""); setPanel("account"); }}
+      onDemo={id => void run(async () => {
+        await restore(await workspaceApi<Session>(`/auth/demo/${id}`, undefined, "POST"));
+      })} />}
     <Sheet open={!!panel} onOpenChange={open => { if (!open && !busy) setPanel(null); }}>
       <SheetContent className="drawer" showCloseButton={false} aria-describedby={undefined}>
       <div className="drawer-content workspace-dialog">

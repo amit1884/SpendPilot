@@ -3,14 +3,14 @@ import { emptyWorkspaceBrand } from "../data/brands";
 import { initialSpend, total } from "../lib/mmmEngine";
 import { defaultWidgets, offlineChat } from "../lib/offlineChat";
 import type { Scenario } from "../lib/workspaceApi";
-import { streamChat } from "../lib/sseClient";
+import { LiveAgentConfigurationError, streamChat } from "../lib/sseClient";
 import type { AgentUIResponse, BrandDataset, SpendMap, StreamStep, Widget } from "../types/mmm";
 
 type AgentMode = "live" | "demo";
 
 interface ChatMessage {
   id: string;
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "error";
   text: string;
   result?: AgentUIResponse;
   source?: AgentMode;
@@ -157,8 +157,15 @@ export const useAppStore = create<AppState>((set, get) => ({
       try {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(50_000)]);
         result = await streamChat(body, onStep, signal, access);
-      } catch {
+      } catch (error) {
         if (controller.signal.aborted) return;
+        if (error instanceof LiveAgentConfigurationError) {
+          set(state => ({
+            pending: false,
+            chat: [...state.chat, { id: id + "-error", role: "error", text: error.message }],
+          }));
+          return;
+        }
         onStep({ mode: "offline", status: "Live Agent unavailable · completed in Demo Mode" });
         result = offlineChat(body);
       }

@@ -2,6 +2,8 @@ import type { AgentUIResponse, ChatRequest, StreamStep } from "../types/mmm";
 
 export const apiUrl = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
+export class LiveAgentConfigurationError extends Error {}
+
 export async function streamChat(req: ChatRequest, onStep: (step: StreamStep) => void, signal: AbortSignal, access?: { token: string; workspaceId: string }) {
   const headers = new Headers({ "Content-Type": "application/json", Accept: "text/event-stream" });
   if (access) {
@@ -12,6 +14,12 @@ export async function streamChat(req: ChatRequest, onStep: (step: StreamStep) =>
     method: "POST", headers,
     body: JSON.stringify(req), signal,
   });
+  if (response.status === 503) {
+    const error = await response.json().catch(() => null);
+    if (error?.detail?.code === "gemini_key_missing" && typeof error.detail.message === "string") {
+      throw new LiveAgentConfigurationError(error.detail.message);
+    }
+  }
   if (!response.ok || !response.body) throw new Error("Backend stream unavailable");
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
