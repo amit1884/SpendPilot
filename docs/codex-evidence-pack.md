@@ -82,3 +82,27 @@ This document records how Codex contributes to SpendPilot and where to verify th
 - **Models** — Codex GPT-6 family, exact variant unknown. Demo accounts use deterministic analysis.
 - **Outcome** — Moved AuraSkin and VoltKicks into separate demo workspaces and removed the dataset dropdown. New private workspaces open to CSV onboarding.
 - **Evidence** — [Project guide](project-guide.md#account-and-workspace-api). Browser checks verified the ₹50L and ₹80L demo scenarios and the private upload screen. API checks verified demo immutability, workspace isolation, and model gating.
+
+### Local testing README · 2026-11-29
+
+- **Stages** — Maintenance and verification.
+- **Capabilities used** — Repository documentation, production build, and API contract checks with a temporary SQLite database.
+- **Models** — Codex GPT-6 family, exact variant unknown. The smoke test used the no-key deterministic fallback.
+- **Outcome** — Added a two-process setup and separate test instructions for demo accounts, private workspaces, CSV uploads, invitations, and optional Live Agent.
+- **Evidence** — [Local testing README](../README.md). Verified the health response, both demo budgets, the empty private workspace, and authenticated no-key fallback.
+
+### Shared UI component migration · 2026-11-29
+
+- **Stages** — Maintenance and verification.
+- **Capabilities used** — Official shadcn/ui registry integration, Radix component wiring, theme styling, production build, and browser testing.
+- **Models** — Codex GPT-6 family, exact variant unknown. Browser checks used the deterministic demo.
+- **Outcome** — Migrated shared controls and panels to shadcn/ui. Recharts still renders both financial charts using the project theme. Verified sheet dismissal, keyboard slider changes, budget lock, sample import, account forms, and the lingering-sales chart.
+- **Evidence** — [Frontend architecture](project-guide.md#architecture) and [shared UI components](../frontend/src/components/ui).
+
+### Themed workspace and chart selectors · 2026-11-29
+
+- **Stages** — Maintenance and verification.
+- **Capabilities used** — shadcn Select integration, theme styling, production build, and interactive browser checks.
+- **Models** — Codex GPT-6 family, exact variant unknown. Browser checks used the deterministic demo workspace.
+- **Outcome** — Added violet selection and focus states, workspace iconography, and chart channel colors. Verified keyboard selection, Escape dismissal, the full workspace label at a narrow viewport, and the chart update when changing channels.
+- **Evidence** — [Workspace selector](../frontend/src/components/layout/WorkspaceBar.tsx) and [chart selector](../frontend/src/components/widgets/SaturationCurveWidget.tsx).
